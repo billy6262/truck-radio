@@ -1,11 +1,17 @@
 // =====================================================================================
 //  Controls implementation.
+//
+//  The knobs live on the core board. Routing depends on the display's UI mode, which the
+//  display reports over the link (displayLinkUiMode()):
+//    CLOCK    : knobs drive audio here directly (so audio control keeps working even if
+//               the display is down). Track long-press is forwarded -> display opens set-time.
+//    SET_TIME : every knob event is forwarded to the display (hour / minute / done / cancel).
 // =====================================================================================
 #include "controls.h"
 #include "config.h"
-#include "app_mode.h"
+#include "link_protocol.h"
+#include "display_link.h"
 #include "audio_bt.h"
-#include "display_ui.h"
 #include "power.h"
 
 #include <Arduino.h>
@@ -86,6 +92,23 @@ static int takeDetents(ESP32Encoder &enc, long &last)
     return steps;
 }
 
+static int8_t clampI8(int v)
+{
+    if (v > 127)
+        return 127;
+    if (v < -127)
+        return -127;
+    return (int8_t)v;
+}
+
+static void forwardButton(uint8_t src, BtnEvent ev)
+{
+    if (ev == BTN_SHORT)
+        displayLinkSendInput(src, LINK_KIND_SHORT, 0);
+    else if (ev == BTN_LONG)
+        displayLinkSendInput(src, LINK_KIND_LONG, 0);
+}
+
 // ------------------------------------------------------------------ public ------------
 void controlsBegin()
 {
@@ -123,12 +146,12 @@ void controlsUpdate()
     else if (trkEv == BTN_LONG)
         Serial.println("[CTRL] track knob LONG press");
 
-    if (g_mode == MODE_CLOCK)
+    if (displayLinkUiMode() == LINK_MODE_CLOCK)
     {
         if (volSteps != 0)
         {
             audioBtAdjustVolume(volSteps * VOL_STEP);
-            uiNotifyVolume(audioBtGetVolume());
+            displayLinkSendVolume(audioBtGetVolume());
         }
         if (trkSteps > 0)
         {
@@ -144,19 +167,17 @@ void controlsUpdate()
         if (trkEv == BTN_SHORT)
             audioBtTogglePlayPause();
         if (trkEv == BTN_LONG)
-            uiEnterSetTime();
+            displayLinkSendInput(LINK_SRC_TRK, LINK_KIND_LONG, 0); // display opens set-time
         if (volEv == BTN_SHORT)
-            powerEnterStandby(); // does not return (deep sleep)
+            powerEnterStandby(true); // does not return (deep sleep)
     }
     else
-    { // MODE_SET_TIME
+    { // LINK_MODE_SET_TIME: the display owns the knobs (track = hour, volume = minute)
         if (trkSteps != 0)
-            uiSetTimeAdjustHour(trkSteps);
+            displayLinkSendInput(LINK_SRC_TRK, LINK_KIND_ROTATE, clampI8(trkSteps));
         if (volSteps != 0)
-            uiSetTimeAdjustMinute(volSteps);
-        if (trkEv == BTN_SHORT)
-            uiSetTimeConfirm();
-        if (volEv == BTN_SHORT)
-            uiSetTimeCancel();
+            displayLinkSendInput(LINK_SRC_VOL, LINK_KIND_ROTATE, clampI8(volSteps));
+        forwardButton(LINK_SRC_TRK, trkEv); // short = save & exit
+        forwardButton(LINK_SRC_VOL, volEv); // short = cancel
     }
 }

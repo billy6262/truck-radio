@@ -10,6 +10,7 @@
 
 static I2SStream i2s;
 static BluetoothA2DPSink a2dp(i2s);
+static bool s_started = false; // a2dp.start() has run (the ACC boot gate can sleep before it)
 
 // ---- Serial troubleshooting helpers -------------------------------------------------
 static const char *connStateName(esp_a2d_connection_state_t s)
@@ -88,6 +89,7 @@ void audioBtBegin()
     a2dp.set_auto_reconnect(true);
 
     a2dp.start(const_cast<char *>(BT_DEVICE_NAME));
+    s_started = true;
 
     // Apply the stored volume once the stack is up.
     uint8_t v0 = trackGetCopy().volume;
@@ -131,6 +133,8 @@ void audioBtTogglePlayPause()
 
 void audioBtDisconnect()
 {
+    if (!s_started)
+        return; // boot-gate standby: the BT stack was never started
     Serial.println("[BT] disconnect");
     a2dp.disconnect();
 }

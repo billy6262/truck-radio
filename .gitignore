@@ -1,0 +1,5 @@
+# Arduino IDE "Export compiled binary" output
+build/
+*.bin
+*.elf
+*.map

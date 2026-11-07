@@ -7,6 +7,7 @@
 
 static TrackInfo s_info;
 static SemaphoreHandle_t s_mtx = nullptr;
+static uint32_t s_rev = 1; // guarded by s_mtx
 
 static inline void lock()
 {
@@ -44,6 +45,7 @@ void trackSetField(uint8_t avrcId, const char *text)
     default:
         break;
     }
+    ++s_rev;
     unlock();
 }
 
@@ -51,6 +53,7 @@ void trackSetPlaying(bool playing)
 {
     lock();
     s_info.playing = playing;
+    ++s_rev;
     unlock();
 }
 
@@ -65,6 +68,7 @@ void trackSetConnected(bool connected)
         s_info.album = "";
         s_info.playing = false;
     }
+    ++s_rev;
     unlock();
 }
 
@@ -72,6 +76,7 @@ void trackSetVolume(uint8_t volume)
 {
     lock();
     s_info.volume = volume;
+    ++s_rev;
     unlock();
 }
 
@@ -81,4 +86,12 @@ TrackInfo trackGetCopy()
     TrackInfo copy = s_info;
     unlock();
     return copy;
+}
+
+uint32_t trackRevision()
+{
+    lock();
+    uint32_t r = s_rev;
+    unlock();
+    return r;
 }

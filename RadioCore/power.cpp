@@ -5,6 +5,8 @@
 //  divider on PIN_ACC_SENSE:
 //    - While awake, powerUpdate() watches ACC; if it stays off past ACC_OFF_DEBOUNCE_MS
 //      (so engine cranking brown-outs don't trip it), the radio enters deep-sleep standby.
+//    - Before sleeping, the display board is sent SLEEP over the link and the link TX line
+//      is latched HIGH (see display_link.cpp).
 //    - Wake sources armed before sleeping:
 //        * ext0: ACC line going HIGH (car turned on) -- only armed when ACC is currently
 //                off, otherwise it would fire immediately.
@@ -13,7 +15,7 @@
 #include "power.h"
 #include "config.h"
 #include "audio_bt.h"
-#include "display_ui.h"
+#include "display_link.h"
 
 #include <Arduino.h>
 #include <esp_sleep.h>
@@ -42,13 +44,14 @@ void powerUpdate()
         if (belowSince == 0)
             belowSince = now;
         else if (now - belowSince >= ACC_OFF_DEBOUNCE_MS)
-            powerEnterStandby();
+            powerEnterStandby(true);
     }
 }
 
-void powerEnterStandby()
+void powerEnterStandby(bool notifyDisplay)
 {
-    uiPrepareForSleep();
+    Serial.println("[PWR] entering standby");
+    displayLinkSleep(notifyDisplay); // display blanks first, like the old instant screen-off
     audioBtDisconnect();
     delay(150);
 
@@ -73,6 +76,7 @@ void powerEnterStandby()
         esp_sleep_enable_ext0_wakeup(static_cast<gpio_num_t>(PIN_ACC_SENSE), 1);
     }
 
+    Serial.flush();
     esp_deep_sleep_start();
 }
 

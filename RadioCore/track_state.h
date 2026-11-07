@@ -1,7 +1,7 @@
 // =====================================================================================
 //  Thread-safe snapshot of the current track / playback state.
-//  Written from the Bluetooth stack task (core 0) and read from the UI loop (core 1),
-//  guarded by a FreeRTOS mutex.
+//  Written from the Bluetooth stack task (core 0) and read from the loop task (core 1),
+//  which forwards it to the display board. Guarded by a FreeRTOS mutex.
 // =====================================================================================
 #pragma once
 
@@ -25,5 +25,9 @@ void trackSetPlaying(bool playing);
 void trackSetConnected(bool connected);
 void trackSetVolume(uint8_t volume);
 
-// Consumer (called from UI loop) - returns a consistent copy
+// Consumer (called from the loop task) - returns a consistent copy
 TrackInfo trackGetCopy();
+
+// Bumped by every producer call. Lets the display link detect changes cheaply without
+// copying the strings every loop.
+uint32_t trackRevision();
