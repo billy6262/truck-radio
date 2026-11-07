@@ -1,0 +1,162 @@
+// =====================================================================================
+//  Controls implementation.
+// =====================================================================================
+#include "controls.h"
+#include "config.h"
+#include "app_mode.h"
+#include "audio_bt.h"
+#include "display_ui.h"
+#include "power.h"
+
+#include <Arduino.h>
+#include <ESP32Encoder.h>
+
+static ESP32Encoder volEnc;
+static ESP32Encoder trkEnc;
+static long s_volLast = 0;
+static long s_trkLast = 0;
+
+// ---- Debounced push button with short/long press detection ---------------------------
+enum BtnEvent
+{
+    BTN_NONE,
+    BTN_SHORT,
+    BTN_LONG
+};
+
+struct Button
+{
+    uint8_t pin;
+    bool stable = true; // external pull-up: released = HIGH = true
+    bool lastRead = true;
+    uint32_t lastEdge = 0;
+    uint32_t pressTime = 0;
+    bool longFired = false;
+};
+
+static Button volBtn{PIN_VOL_SW};
+static Button trkBtn{PIN_TRK_SW};
+
+static BtnEvent pollButton(Button &b)
+{
+    bool raw = digitalRead(b.pin); // HIGH = released, LOW = pressed
+    uint32_t now = millis();
+
+    if (raw != b.lastRead)
+    {
+        b.lastRead = raw;
+        b.lastEdge = now;
+    }
+
+    BtnEvent ev = BTN_NONE;
+    if ((now - b.lastEdge) >= BTN_DEBOUNCE_MS && raw != b.stable)
+    {
+        b.stable = raw;
+        if (!b.stable)
+        { // just pressed
+            b.pressTime = now;
+            b.longFired = false;
+        }
+        else
+        { // just released
+            if (!b.longFired)
+                ev = BTN_SHORT;
+        }
+    }
+
+    // long press fires while still held
+    if (!b.stable && !b.longFired && (now - b.pressTime) >= BTN_LONGPRESS_MS)
+    {
+        b.longFired = true;
+        ev = BTN_LONG;
+    }
+    return ev;
+}
+
+// ---- Encoder detent extraction -------------------------------------------------------
+static int takeDetents(ESP32Encoder &enc, long &last)
+{
+    long count = enc.getCount();
+    long diff = count - last;
+    int steps = (int)(diff / ENC_COUNTS_PER_DETENT);
+    if (steps != 0)
+    {
+        last += (long)steps * ENC_COUNTS_PER_DETENT; // keep the remainder
+    }
+    return steps;
+}
+
+// ------------------------------------------------------------------ public ------------
+void controlsBegin()
+{
+    // Encoder channels sit on input-only pins with EXTERNAL pull-ups.
+    ESP32Encoder::useInternalWeakPullResistors = puType::none;
+    volEnc.attachFullQuad(PIN_VOL_A, PIN_VOL_B);
+    trkEnc.attachFullQuad(PIN_TRK_A, PIN_TRK_B);
+    volEnc.clearCount();
+    trkEnc.clearCount();
+    s_volLast = 0;
+    s_trkLast = 0;
+
+    pinMode(PIN_VOL_SW, INPUT); // external pull-up (input-only pin, no internal pull)
+    pinMode(PIN_TRK_SW, INPUT);
+}
+
+void controlsUpdate()
+{
+    int volSteps = takeDetents(volEnc, s_volLast);
+    int trkSteps = takeDetents(trkEnc, s_trkLast);
+    BtnEvent volEv = pollButton(volBtn);
+    BtnEvent trkEv = pollButton(trkBtn);
+
+    // Raw knob activity, logged regardless of mode, to confirm the encoders/buttons read.
+    if (volSteps != 0)
+        Serial.printf("[CTRL] vol knob rotate %+d detent(s)\n", volSteps);
+    if (trkSteps != 0)
+        Serial.printf("[CTRL] track knob rotate %+d detent(s)\n", trkSteps);
+    if (volEv == BTN_SHORT)
+        Serial.println("[CTRL] vol knob SHORT press");
+    else if (volEv == BTN_LONG)
+        Serial.println("[CTRL] vol knob LONG press");
+    if (trkEv == BTN_SHORT)
+        Serial.println("[CTRL] track knob SHORT press");
+    else if (trkEv == BTN_LONG)
+        Serial.println("[CTRL] track knob LONG press");
+
+    if (g_mode == MODE_CLOCK)
+    {
+        if (volSteps != 0)
+        {
+            audioBtAdjustVolume(volSteps * VOL_STEP);
+            uiNotifyVolume(audioBtGetVolume());
+        }
+        if (trkSteps > 0)
+        {
+            for (int i = 0; i < trkSteps; ++i)
+                audioBtNext();
+        }
+        else if (trkSteps < 0)
+        {
+            for (int i = 0; i < -trkSteps; ++i)
+                audioBtPrev();
+        }
+
+        if (trkEv == BTN_SHORT)
+            audioBtTogglePlayPause();
+        if (trkEv == BTN_LONG)
+            uiEnterSetTime();
+        if (volEv == BTN_SHORT)
+            powerEnterStandby(); // does not return (deep sleep)
+    }
+    else
+    { // MODE_SET_TIME
+        if (trkSteps != 0)
+            uiSetTimeAdjustHour(trkSteps);
+        if (volSteps != 0)
+            uiSetTimeAdjustMinute(volSteps);
+        if (trkEv == BTN_SHORT)
+            uiSetTimeConfirm();
+        if (volEv == BTN_SHORT)
+            uiSetTimeCancel();
+    }
+}
