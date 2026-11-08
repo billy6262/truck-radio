@@ -78,7 +78,7 @@ def main():
         print('  %-50s %s' % (k, v))
 
     # ---- fit checks: no two solids may overlap (the gasket squeeze is intended)
-    allowed = {frozenset(('Gasket (TPU or foam)', 'Housing'))}
+    allowed = {frozenset(('Front gasket (foam or TPU)', 'REF screen glass'))}
     bad = 0
     print('\noverlaps (mm^3):')
     for (na, _, a), (nb, _, b) in itertools.combinations(printed + refs, 2):
@@ -92,13 +92,13 @@ def main():
     # ---- minimum gaps between bought parts and the case
     print('\nclosest approach, reference part -> printed part (mm):')
     for nr, _, r in refs:
-        if nr == 'REF dash panel':
+        if nr in ('REF dash panel', 'REF welded studs'):
             continue
         best = min(((r.min_gap(p, 10.0), np_) for np_, _, p in printed), key=lambda t: t[0])
         print('  %-26s %5.2f  (%s)' % (nr, best[0], best[1]))
 
     # STLs are laid out for printing: centred, sitting on z=0, with the print face down.
-    flip = {'Housing'}  # its front flange goes on the bed
+    flip = {'Housing', 'Bezel'}  # front face on the bed
     print('\nSTLs (print orientation):')
     for name, _, m in printed:
         fn = name.split(' (')[0].lower().replace(' ', '_') + '.stl'
@@ -137,7 +137,7 @@ def render(printed, refs, out_png):
     for ax, (axis, at, title) in zip(axes, [('x', 0.0, 'Section through the centre (looking from the right; dash face at z=0)'),
                                             ('x', G.SCREEN_HOLES[1][0], 'Section through the right-hand M2 posts')]):
         for name, col, m in refs + printed:
-            if name == 'Dash drilling template':
+            if name == 'Dash template':
                 continue
             for poly in section_polys(m, axis, at):
                 if len(poly) < 3:
@@ -145,8 +145,8 @@ def render(printed, refs, out_png):
                 # poly columns: (y, z) -> draw z horizontally (front to the right), y up
                 ax.add_patch(Polygon(np.c_[poly[:, 1], poly[:, 0]], closed=True, fc=col,
                                      ec='k', lw=0.4, alpha=0.55 if name.startswith('REF') else 0.95))
-        ax.set_xlim(G.Z_COVER_OUT - 6, G.BEZEL_T + 6)
-        ax.set_ylim(-G.BEZEL_OD / 2 - 12, G.BEZEL_OD / 2 + 12)
+        ax.set_xlim(G.Z_COVER_OUT - 6, G.BEZEL_H + 6)
+        ax.set_ylim(-G.FLANGE / 2 - 8, G.FLANGE / 2 + 8)
         ax.set_aspect('equal')
         ax.set_xlabel('z (mm)   <- into the dash        front ->')
         ax.set_ylabel('y (mm)')
@@ -189,19 +189,20 @@ def render(printed, refs, out_png):
         plt.close(fig)
 
     P = {n: (c, m) for n, c, m in printed + refs}
-    explode = [('Bezel', 95), ('Spacer ring', 62), ('Shim ring', 62), ('REF screen glass', 38),
-               ('REF screen LCD + board', 38), ('Gasket (TPU or foam)', 18), ('Housing', 0),
-               ('Deck', -50), ('REF radio board', -125), ('REF DAC', -125), ('Back cover', -125)]
-    items = [(n, P[n][0], P[n][1], dz) for n, dz in explode if n in P]
-    view3d('exploded.png', items, 'Exploded (front at right): bezel, spacer, screen, gasket, housing, deck,\n'
-           'back cover carrying the radio board + DAC', 16, -62, ((-62, 62), (-205, 110), (-62, 62)))
-    front = [(n, P[n][0], P[n][1], 0) for n in ('Bezel', 'REF screen glass', 'Housing', 'Back cover', 'Spacer ring')
-             if n in P]
-    view3d('assembled.png', front, 'Assembled, from the driver side (dash panel hidden)', 14, 140,
-           ((-62, 62), (-70, 10), (-62, 62)))
-    back = [(n, P[n][0], P[n][1], 0) for n in ('Bezel', 'Housing', 'Back cover', 'Spacer ring') if n in P]
-    view3d('rear.png', back, 'From behind the dash: wire hole in the back cover', 18, -35,
-           ((-62, 62), (-70, 10), (-62, 62)))
+    explode = [('Bezel', 80), ('REF dash panel', 55), ('Front gasket (foam or TPU)', 35), ('REF screen glass', 18),
+               ('REF screen LCD + board', 18), ('Housing', 0), ('Deck', -50),
+               ('REF radio board', -125), ('REF DAC', -125), ('Back cover', -125),
+               ('REF Deutsch 4-pin receptacle', -125)]
+    items = [(n, P[n][0], P[n][1], dz) for n, dz in explode if n in P and n != 'REF dash panel']
+    view3d('exploded.png', items, 'Exploded (front at right): trim bezel, gasket, screen, housing, deck,\n'
+           'back cover with radio board, DAC and Deutsch connector', 16, -62, ((-75, 75), (-215, 95), (-62, 62)))
+    front = [(n, P[n][0], P[n][1], 0) for n in ('REF dash panel', 'Bezel', 'REF screen glass', 'REF welded studs')]
+    view3d('assembled.png', front, 'From the driver side: 75 mm hole, 5 mm trim bezel, glass behind the dash', 14, 140,
+           ((-95, 95), (-70, 10), (-70, 70)))
+    back = [(n, P[n][0], P[n][1], 0) for n in ('REF dash panel', 'Housing', 'Back cover', 'REF welded studs',
+                                                'REF Deutsch 4-pin receptacle')]
+    view3d('rear.png', back, 'Behind the dash: stud ears, Deutsch connector and wire hole in the back cover', 18, -35,
+           ((-95, 95), (-75, 10), (-70, 70)))
     print('\nwrote preview/section.png, exploded.png, assembled.png, rear.png')
 
 

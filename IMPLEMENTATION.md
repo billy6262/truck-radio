@@ -205,10 +205,14 @@ cell, and the board runs from constant power anyway.
 
 ### 4.6 Case
 
-The 3D-printed dash case is in [case/](case/README.md). It has a bezel on the dash face, the screen
-in a 98.4 mm dash cutout, and the radio board and DAC stacked behind it. There's a Fusion 360
-script, ready-to-print STLs, and a fit check against all three boards. Leave the 2.8C's
-**ON/OFF slide switch ON** before it goes in.
+The 3D-printed dash case is in [case/](case/README.md):
+- The screen glass sits behind a 75 mm dash hole, under a 5 mm trim bezel.
+- The case hangs on two welded dash studs.
+- Power comes in through a Deutsch 4-pin bulkhead.
+- There's a Fusion 360 script (saves to the "Truck Radio" project), print-ready STLs, and a fit
+  check against every board.
+
+Leave the 2.8C's **ON/OFF slide switch ON** before it goes in.
 
 ---
 
