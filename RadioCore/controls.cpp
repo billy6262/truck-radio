@@ -16,6 +16,7 @@
 
 #include <Arduino.h>
 #include <ESP32Encoder.h>
+#include <esp_log.h>
 
 static ESP32Encoder volEnc;
 static ESP32Encoder trkEnc;
@@ -114,8 +115,14 @@ void controlsBegin()
 {
     // Encoder channels sit on input-only pins with EXTERNAL pull-ups.
     ESP32Encoder::useInternalWeakPullResistors = puType::none;
+    // Even so, the ESP-IDF pulse-counter driver tries to enable an internal pull-up on every
+    // channel pin. GPIO34-39 have none, so it logs a harmless "input-only pad has no internal
+    // PU" error per pin (6 at boot). Mute the gpio log tag just for the attach.
+    const esp_log_level_t gpioLogLevel = esp_log_level_get("gpio");
+    esp_log_level_set("gpio", ESP_LOG_NONE);
     volEnc.attachFullQuad(PIN_VOL_A, PIN_VOL_B);
     trkEnc.attachFullQuad(PIN_TRK_A, PIN_TRK_B);
+    esp_log_level_set("gpio", gpioLogLevel);
     volEnc.clearCount();
     trkEnc.clearCount();
     s_volLast = 0;

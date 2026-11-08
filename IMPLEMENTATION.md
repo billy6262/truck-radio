@@ -241,7 +241,10 @@ Built and tested to compile with **esp32 core 3.3.10**.
 ### 5.3 Build & flash
 1. Install the libraries above.
 2. **Core:** open `RadioCore/RadioCore.ino`, set the board options from 5.1, then compile and flash.
-   If it won't enter the bootloader, hold **BOOT**, tap **EN/RST**, and release BOOT.
+   If the upload fails with `Wrong boot mode detected`, the board's automatic BOOT circuit
+   isn't working (true of the WROOM dev board in this build). Hold **BOOT** while the IDE
+   shows `Connecting...`, and let go once it starts writing. If the board then sits at
+   `waiting for download`, BOOT is still held or stuck: release it and tap **EN**.
 3. **Display:** open `RadioDisplay/RadioDisplay.ino`, set the board options from 5.1, and flash
    over the 2.8C's Type-C port labelled **UART**, not the one labelled USB (see the back-feed
    note in 4.5). In Windows it shows up as "USB-Enhanced-SERIAL CH343 (COMx)". If it won't
