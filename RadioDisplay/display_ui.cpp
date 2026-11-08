@@ -485,8 +485,9 @@ void uiBegin(LGFX *gfx)
     bandOk = band.createSprite(BAND_W, BAND_H) != nullptr;
 
     Serial.printf("[UI] panel %dx%d, face sprite %s, frame sprite %s, band %s, PSRAM free %u\n",
-                  g->width(), g->height(), s_faceOk ? "ok" : "FAILED",
-                  s_frameOk ? "ok" : "FAILED", bandOk ? "ok" : "FAILED", ESP.getFreePsram());
+                  (int)g->width(), (int)g->height(), s_faceOk ? "ok" : "FAILED",
+                  s_frameOk ? "ok" : "FAILED", bandOk ? "ok" : "FAILED",
+                  (unsigned)ESP.getFreePsram());
 
     g_mode = MODE_CLOCK;
     uiForceRedraw();

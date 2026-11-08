@@ -42,8 +42,8 @@ void loop()
     {
         lastPing = millis();
         Serial.printf("[Display] alive, uptime=%lus, link=%s, heap=%u, psram=%u\n",
-                      millis() / 1000, coreLinkOnline() ? "up" : "DOWN", ESP.getFreeHeap(),
-                      ESP.getFreePsram());
+                      millis() / 1000, coreLinkOnline() ? "up" : "DOWN",
+                      (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getFreePsram());
     }
     coreLinkUpdate();
     clockUpdate();

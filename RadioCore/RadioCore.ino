@@ -66,7 +66,8 @@ void loop()
     if (millis() - lastPing >= 2000)
     {
         lastPing = millis();
-        Serial.printf("[Radio] alive, uptime=%lus, heap=%u\n", millis() / 1000, ESP.getFreeHeap());
+        Serial.printf("[Radio] alive, uptime=%lus, heap=%u\n", millis() / 1000,
+                      (unsigned)ESP.getFreeHeap());
     }
     powerUpdate(); // sleeps the radio if ACC turns off
     controlsUpdate();
