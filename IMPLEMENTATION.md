@@ -95,14 +95,19 @@ Only the link and power are wired by you. Everything else is on the Waveshare bo
 |---|---|---|
 | 1 | GND | **Link GND** / power GND |
 | 2 | VBus (5V) | **5 V in** from the buck converter |
-| 3 | D− (GPIO19) | **Link TX → core RX (WROOM GPIO19)** |
-| 4 | D+ (GPIO20) | **Link RX ← core TX (WROOM GPIO18)** · deep-sleep wake (`ext1`, LOW) |
+| 3 | D− (GPIO19) | **Link TX → core RX (WROOM GPIO19)** · same line as the **USB** Type-C port |
+| 4 | D+ (GPIO20) | **Link RX ← core TX (WROOM GPIO18)** · deep-sleep wake (`ext1`, LOW) · same line as the **USB** Type-C port |
 | 5 | GND | GND |
 | 6 | 3V3 | (unused, 3.3 V output) |
 | 7, 8 | SCL/SDA (GPIO7/15) | on-board I²C, leave unconnected |
-| 9, 10 | TXD/RXD (GPIO43/44) | UART0, shared with the Type-C debug port, leave unconnected |
+| 9, 10 | TXD/RXD (GPIO43/44) | UART0, same lines as the **UART** Type-C port (flash/debug), leave unconnected |
 | 11 | NC | |
 | 12 | IO0 | boot strap, leave unconnected |
+
+> **The 2.8C has two Type-C ports.** Use the one labelled **UART** (CH343P bridge) for
+> flashing and the Serial Monitor. Leave the one labelled **USB** unplugged. It is the S3's
+> native USB on GPIO19/20, the link pins, so it stops enumerating once the display sketch
+> runs. A PC plugged into it also pulls the link line low.
 
 On-board (fixed, for reference): RGB panel data on 3/5/8–14/17/18/21/45–48, PCLK 41,
 DE 40, VSYNC 39, HSYNC 38. The ST7701 init SPI is SDA 1 / SCK 2, with CS on expander EXIO3
@@ -219,7 +224,7 @@ include across sketch folders. If you change it, copy it to the other folder and
 | Flash Size | 4MB (default) | **16MB (128Mb)** |
 | Partition Scheme | **Huge APP (3MB No OTA/1MB SPIFFS)** | **16M Flash (3MB APP/9.9MB FATFS)** |
 | PSRAM | **Disabled** | **OPI PSRAM** |
-| USB CDC On Boot | — | **Disabled** (Serial goes out the Type-C port via the CH343P) |
+| USB CDC On Boot | — | **Disabled** (Serial goes out the Type-C port labelled **UART**, via the CH343P) |
 | Core Debug Level | None (Info while debugging) | None (Info while debugging) |
 
 Built and tested to compile with **esp32 core 3.3.10**.
@@ -238,8 +243,10 @@ Built and tested to compile with **esp32 core 3.3.10**.
 2. **Core:** open `RadioCore/RadioCore.ino`, set the board options from 5.1, then compile and flash.
    If it won't enter the bootloader, hold **BOOT**, tap **EN/RST**, and release BOOT.
 3. **Display:** open `RadioDisplay/RadioDisplay.ino`, set the board options from 5.1, and flash
-   over the 2.8C's Type-C port (see the back-feed note in 4.5).
-4. Serial Monitor @ 115200 on each board's USB port. The core prints `[LINK]`, `[BT]`,
+   over the 2.8C's Type-C port labelled **UART**, not the one labelled USB (see the back-feed
+   note in 4.5). In Windows it shows up as "USB-Enhanced-SERIAL CH343 (COMx)". If it won't
+   connect, or a bad sketch is running, hold **BOOT**, tap **RESET**, and release BOOT.
+4. Serial Monitor @ 115200 on the core's USB port and on the display's **UART** port. The core prints `[LINK]`, `[BT]`,
    `[CTRL]` and `[PWR]` lines. The display prints `[IO]`, `[TOUCH]`, `[RTC]`, `[UI]` and `[LINK]` lines.
 
 ### 5.4 Module map
@@ -362,8 +369,14 @@ Tuning knobs:
      link*, so the sleeping display isn't woken.
 
 **Display fail-safe:** if the display hears nothing from the core for `LINK_LOST_SLEEP_MS`
-(15 s), it goes to standby on its own. The core's next wake pulse brings it back. Set
-`LINK_LOST_SLEEP_MS 0` while bench-testing the display without the core.
+(15 s), it goes to standby on its own. The core's next wake pulse brings it back. With no
+core attached, tap the display's **RESET** button to wake it. Set `LINK_LOST_SLEEP_MS 0`
+while bench-testing the display without the core.
+
+**Held-low guard:** if the link line is still low when the display goes to standby, it wakes
+when the line goes **high** instead of low. That happens with a PC on the "USB" Type-C port,
+or with the core wired but powered off. Without this guard it would wake at once and loop.
+It logs `link RX held low`.
 
 ---
 
@@ -381,9 +394,12 @@ pin map and timings come from Waveshare's wiki and community configs reported wo
   variant. The expander is expected at 0x20.
 
 Other notes:
-- **GPIO19/20 on the S3** are its native-USB D−/D+. The firmware uses them as plain UART
-  pins, and the Type-C port goes through the CH343P bridge, so flashing and debug are
-  unaffected.
+- **GPIO19/20 on the S3** are its native-USB D−/D+, wired to the Type-C port labelled
+  **USB**. The firmware uses them as the link UART, so that port goes dead once the display
+  sketch runs. That's expected. Flash and debug through the port labelled **UART** (CH343P
+  on GPIO43/44). Found on first flash: with a PC on the USB port, the display boot-looped
+  every ~15 s. Its sleep wake pin (GPIO20) was held low by the PC, so it woke the instant it
+  slept. The held-low guard in section 8 now prevents that.
 - **Encoder direction:** if volume or track feels reversed, swap A/B for that encoder in the
   core's `config.h`.
 - **ACC transients:** keep the 3.3 V zener + cap on the divider node, because automotive lines
@@ -396,7 +412,7 @@ Other notes:
 
 ## 10. Bench test checklist
 
-1. **Display alone** (set `LINK_LOST_SLEEP_MS 0`): flash, then check that Serial shows the
+1. **Display alone** (set `LINK_LOST_SLEEP_MS 0`): flash via the **UART** port, then check that Serial shows the
    expander, touch and RTC as ok. The dial renders with **red** hands and the medallion shows
    "radio offline". Touch-and-hold opens set-time. Set the time and confirm the hands move.
 2. **Core alone:** flash, check the boot banner and `[LINK] UART2 up`. Pair the phone to

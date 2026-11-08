@@ -19,8 +19,11 @@
 //    Flash Size       : 16MB (128Mb)
 //    PSRAM            : "OPI PSRAM"
 //    Partition Scheme : "16M Flash (3MB APP/9.9MB FATFS)"
-//    USB CDC On Boot  : Disabled   (Serial goes out the Type-C port via the on-board CH343P)
-//    Flash via the Type-C port. Serial Monitor @ 115200 on that same port.
+//    USB CDC On Boot  : Disabled   (Serial goes out the "UART" Type-C port via the CH343P)
+//    The board has TWO Type-C ports. Flash and run the Serial Monitor (115200) on the one
+//    labelled "UART". Leave the one labelled "USB" unplugged: it is the S3's native USB on
+//    GPIO19/20, which this sketch uses for the link, so it goes dead once the sketch runs.
+//    Bad sketch / can't connect: hold BOOT, tap RESET, release BOOT, then upload.
 //
 //  REQUIRED LIBRARIES (Library Manager)
 //    - LovyanGFX             (lovyan03)  -- 1.2.x or newer (ESP32-S3 RGB panel support)
@@ -28,8 +31,10 @@
 #pragma once
 
 // ---- UART link to RadioCore (ESP32-WROOM-32) -----------------------------------------
-//  UART1 on the 12-pin header's USB pins (used as plain GPIO; the Type-C port is the
-//  CH343P bridge on UART0, so debug Serial and the link work at the same time).
+//  UART1 on the 12-pin header's D-/D+ pins (used as plain GPIO; these are also the "USB"
+//  Type-C port's data lines). Debug Serial is UART0 -> CH343P -> "UART" Type-C port, so
+//  debug and the link work at the same time. Do not move the link to GPIO43/44 (header
+//  pins 9/10): those are the "UART" port's lines.
 //      S3 GPIO20 (header pin 4, "D+")  RX <-- WROOM GPIO18 TX
 //      S3 GPIO19 (header pin 3, "D-")  TX --> WROOM GPIO19 RX
 //      S3 GND    (header pin 1 or 5)  --- WROOM GND
