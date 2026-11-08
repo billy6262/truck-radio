@@ -89,3 +89,4 @@
 #define ENC_COUNTS_PER_DETENT 4 // full-quadrature counts per physical detent
 #define BTN_DEBOUNCE_MS 40
 #define BTN_LONGPRESS_MS 600
+#define TRK_SKIP_LOCKOUT_MS 350 // min time between track skips; detents inside it are dropped

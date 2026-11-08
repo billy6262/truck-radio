@@ -22,6 +22,8 @@ static ESP32Encoder volEnc;
 static ESP32Encoder trkEnc;
 static long s_volLast = 0;
 static long s_trkLast = 0;
+static uint32_t s_lastSkipMs = 0;
+static bool s_skipped = false; // no skip yet since boot, so the first turn is never blocked
 
 // ---- Debounced push button with short/long press detection ---------------------------
 enum BtnEvent
@@ -160,15 +162,26 @@ void controlsUpdate()
             audioBtAdjustVolume(volSteps * VOL_STEP);
             displayLinkSendVolume(audioBtGetVolume());
         }
-        if (trkSteps > 0)
+        // One skip per turn: after a skip, any track detents within TRK_SKIP_LOCKOUT_MS are
+        // dropped (not queued), so a single flick that crosses several detents, or contact
+        // bounce, can't skip more than one track.
+        if (trkSteps != 0)
         {
-            for (int i = 0; i < trkSteps; ++i)
-                audioBtNext();
-        }
-        else if (trkSteps < 0)
-        {
-            for (int i = 0; i < -trkSteps; ++i)
-                audioBtPrev();
+            uint32_t now = millis();
+            if (!s_skipped || (now - s_lastSkipMs) >= TRK_SKIP_LOCKOUT_MS)
+            {
+                if (trkSteps > 0)
+                    audioBtNext();
+                else
+                    audioBtPrev();
+                s_lastSkipMs = now;
+                s_skipped = true;
+            }
+            else
+            {
+                Serial.printf("[CTRL] track skip ignored (%lu ms since last)\n",
+                              (unsigned long)(now - s_lastSkipMs));
+            }
         }
 
         if (trkEv == BTN_SHORT)
