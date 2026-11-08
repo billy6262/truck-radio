@@ -178,14 +178,20 @@ def save_view(app, orientation, path):
     cam = vp.camera
     cam.viewOrientation = orientation
     cam.isSmoothTransition = False
+    cam.isFitView = True
     vp.camera = cam
-    vp.fit()
+    adsk.doEvents()  # let the camera move land before grabbing the frame
+    vp.refresh()
     vp.saveAsImageFile(path, 1600, 1200)
 
 
 def run(context):
+    # context {'quiet': True} (from the run-once start-up add-in) skips the message boxes, so an
+    # unattended run never sits waiting for a click; run_log.txt has the result either way.
+    quiet = isinstance(context, dict) and context.get('quiet')
     ui = None
     log = []
+    msg = None
     try:
         app = adsk.core.Application.get()
         ui = app.userInterface
@@ -241,14 +247,13 @@ def run(context):
                'Bezel: %s\n\nAlso exported to %s (.f3d, .step).\nDimensions: case_geometry.py'
                % (saved, s['box outside'], s['box outside'], s['depth behind dash back'],
                   s['stud spacing'], s['bezel'], OUT_DIR))
-        ui.messageBox(msg)
     except Exception:
         log.append('FAILED\n' + traceback.format_exc())
-        if ui:
-            ui.messageBox('RadioCase failed:\n{}'.format(traceback.format_exc()))
-    finally:
-        try:
-            with open(os.path.join(OUT_DIR, 'run_log.txt'), 'w') as f:
-                f.write('\n'.join(log) + '\n')
-        except Exception:
-            pass
+        msg = 'RadioCase failed:\n' + traceback.format_exc()
+    try:
+        with open(os.path.join(OUT_DIR, 'run_log.txt'), 'w') as f:
+            f.write('\n'.join(log) + '\n')
+    except Exception:
+        pass
+    if ui and msg and not quiet:
+        ui.messageBox(msg)

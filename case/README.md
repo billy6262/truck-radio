@@ -29,6 +29,11 @@ The script builds the model and saves it to the **Truck Radio** project. A launc
 `%APPDATA%\Autodesk\Autodesk Fusion 360\API\Scripts\RadioCase` runs the copy in this folder. After
 editing `case_geometry.py`, run it again. Each run saves a new design (`… v2`, `… v3`).
 
+Hands-off run: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\RadioCaseOnce` is an add-in that
+runs the script once at Fusion start-up with no message boxes, then turns itself off. To use it
+again, set `"runOnStartup": true` in its manifest and restart Fusion. The result is in
+`fusion/run_log.txt`.
+
 To rebuild the STLs and recheck the fit without Fusion: `python case/preview.py`
 
 ## How it goes together (front to back)

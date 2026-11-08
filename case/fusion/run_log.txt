@@ -1,0 +1,18 @@
+built  Bezel
+built  Front gasket (foam or TPU)
+built  Housing
+built  Deck
+built  Back cover
+built  Dash template
+built  REF dash panel
+built  REF welded studs
+built  REF screen glass
+built  REF screen LCD + board
+built  REF radio board
+built  REF DAC
+built  REF Deutsch 4-pin receptacle
+saved  view images
+export C:\Users\andre\OneDrive\Desktop\HomeLab\truck stuff\Radio\case\fusion\Truck Radio dash case.f3d
+export C:\Users\andre\OneDrive\Desktop\HomeLab\truck stuff\Radio\case\fusion\Truck Radio dash case.step
+saved  to project Truck Radio / Truck Radio dash case
+OK
