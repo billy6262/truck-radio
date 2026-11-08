@@ -1,0 +1,10 @@
+{
+	"autodeskProduct": "Fusion",
+	"type": "script",
+	"author": "Andrew Dorchak",
+	"description": {
+		"": "Truck Radio dash case: bezel, housing, deck and back cover for the Waveshare 2.8C round screen, radio board and DAC"
+	},
+	"supportedOS": "windows|mac",
+	"editEnabled": true
+}

@@ -3,3 +3,6 @@ build/
 *.bin
 *.elf
 *.map
+
+# Python bytecode
+__pycache__/

@@ -203,6 +203,13 @@ Switches are **active-low** (idle high via pull-up, pressed = 0 V).
 Leave the 2.8C's **Li-ion battery header empty**. A cab in summer is no place for a lithium
 cell, and the board runs from constant power anyway.
 
+### 4.6 Case
+
+The 3D-printed dash case is in [case/](case/README.md). It has a bezel on the dash face, the screen
+in a 98.4 mm dash cutout, and the radio board and DAC stacked behind it. There's a Fusion 360
+script, ready-to-print STLs, and a fit check against all three boards. Leave the 2.8C's
+**ON/OFF slide switch ON** before it goes in.
+
 ---
 
 ## 5. Firmware
