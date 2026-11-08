@@ -76,7 +76,7 @@ BOSS_D = 7.0
 # ----------------------------------------------------------------------------- radio board
 RADIO_L, RADIO_W, RADIO_T = 78.0, 63.0, 21.0   # 78 runs left-right
 RADIO_HOLES = (72.0, 57.0)                     # 4 corners, 3 mm in from every edge
-RADIO_Y = -6.0        # moved down to leave room for the Deutsch connector above it
+RADIO_Y = -8.0        # moved down to leave room for the Deutsch connector above it
 RADIO_BELOW = 3.0
 RADIO_GAP = 3.0       # deck to the tallest part on the radio board
 RADIO_COL_D = 6.0
@@ -96,11 +96,11 @@ COVER_T = 2.5
 WIRE_HOLE_D = 14.0    # knob wires (grommet)
 WIRE_HOLE_XY = (0.0, 13.0)
 # Deutsch DT 4-pin flange receptacle, through the back cover, pointing back
-DT_XY = (0.0, 35.0)
+DT_XY = (0.0, 33.0)          # low enough that the top nuts clear the housing wall
 DT_FLANGE = (41.0, 32.0)      # long side runs left-right
 DT_BODY = (20.0, 17.0)        # the part that goes through the panel
 DT_BODY_DEPTH = 24.0          # how far it reaches in past the flange
-DT_HOLE_PITCH = 33.0          # 2 holes on the long centreline, 4 mm in from each end
+DT_HOLE_INSET = 4.0           # 4 holes, one per corner, 4 mm in from both edges
 DT_HOLE_D = 3.4               #                                             <-- CONFIRM
 DT_CUT_CLEAR = 0.6
 
@@ -160,7 +160,8 @@ def bezel_outline():
 
 def dt_holes():
     x, y = DT_XY
-    return [circ(x - DT_HOLE_PITCH / 2, y, DT_HOLE_D), circ(x + DT_HOLE_PITCH / 2, y, DT_HOLE_D)]
+    hx, hy = DT_FLANGE[0] / 2 - DT_HOLE_INSET, DT_FLANGE[1] / 2 - DT_HOLE_INSET
+    return [circ(x + sx * hx, y + sy * hy, DT_HOLE_D) for sx in (-1, 1) for sy in (-1, 1)]
 
 
 def parts():

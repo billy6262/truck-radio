@@ -54,7 +54,7 @@ To rebuild the STLs and recheck the fit without Fusion: `python case/preview.py`
 6. **Back cover:**
    - Carries the **radio board** on 4 tall columns and the **DAC** behind it, jacks facing down
      through the opening in the bottom wall.
-   - Has the **Deutsch 4-pin** bulkhead (20.6 × 17.6 cut-out, 2 holes 33 mm apart) and a
+   - Has the **Deutsch 4-pin** bulkhead (20.6 × 17.6 cut-out, 4 corner holes 33 × 24 mm) and a
      14 mm hole for the knob wires (use a grommet).
    - Wire it all on the bench, then screw the cover on.
 
@@ -69,7 +69,7 @@ back. Plug into the **UART** port.
 | 16 | M3 heat-set inserts (4.0 mm hole, 5 mm deep): deck columns, cover bosses, radio and DAC standoffs |
 | 16 | M3 × 6: deck, back cover, radio board, DAC |
 | 4 | M2 × 5: screen posts |
-| 2 | M3 × 10 + nuts: Deutsch flange |
+| 4 | M3 × 10 + nuts: Deutsch flange |
 | 1 | Deutsch DT 4-pin flange receptacle |
 | 1 | 1 mm foam ring (OD 95.5, ID 76.5), or print the TPU gasket |
 | 1 | grommet for a 14 mm hole |
@@ -100,7 +100,7 @@ These are set in `case_geometry.py`:
 |---|---|---|
 | `DASH_T` | 1.5 | Dash sheet thickness. |
 | `STUD_HOLE_D` | 6.6 | Stud size (M6 or 1/4"). |
-| `DT_HOLE_D` | 3.4 | Deutsch flange hole size. Holes are read as on the long centreline, 4 mm in from each end. |
+| `DT_HOLE_D` | 3.4 | Deutsch flange hole size (4 holes, 4 mm in from both edges at each corner). |
 | `RADIO_BELOW` | 3.0 | Pins and solder under the radio board (part of its 21 mm). |
 | `INSERT_D` | 4.0 | Radio board and DAC holes assumed M3. |
 | DAC jacks | one 48 mm edge, facing down | If they're on another edge, move the jack opening. |
