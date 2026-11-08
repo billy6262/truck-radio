@@ -120,3 +120,10 @@
 #define BTN_LONGPRESS_MS 600     // touch hold time to open the set-time screen
 #define VOL_OVERLAY_MS 1500      // how long the volume arc / readout stays up
 #define BACKLIGHT_LEVEL 255      // 0..255
+
+// ---- UI debug ------------------------------------------------------------------------
+//  Single-key commands on the Serial Monitor port: S = screenshot (for
+//  tools/ui_screenshot.ps1), D/d = demo state on/off, V/v = volume gauge, T = set-time...
+//  (full list in display_ui.cpp). Harmless in normal use; set 0 to compile it out.
+#define UI_DEBUG_COMMANDS 1
+#define UI_SHOT_BAUD 921600      // screenshot dump speed (switches back to 115200 after)

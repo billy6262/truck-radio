@@ -18,6 +18,8 @@ void uiPrepareForSleep(); // blank + sleep the panel and latch the backlight off
 void uiNotifyVolume(uint8_t volume);                       // flash the volume gauge (from the core)
 void uiHandleInput(uint8_t src, uint8_t kind, int8_t delta); // knob event forwarded by the core
 
+void uiDebugPoll(); // serial debug keys (screenshot / demo state), see UI_DEBUG_COMMANDS
+
 // --- time-setting screen ---
 void uiEnterSetTime();
 void uiSetTimeAdjustHour(int delta);

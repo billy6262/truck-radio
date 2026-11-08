@@ -48,5 +48,6 @@ void loop()
     coreLinkUpdate();
     clockUpdate();
     uiTick();
+    uiDebugPoll();
     delay(2);
 }
