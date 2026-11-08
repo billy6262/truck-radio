@@ -390,8 +390,12 @@ pin map and timings come from Waveshare's wiki and community configs reported wo
 2.8C. Expect to tune some of these on first light (all in `RadioDisplay/config.h`):
 
 - **Red and blue swapped** (the hands should be red): set `LCD_SWAP_RB 1`.
-- **Image jitters, shifts or tears:** try Waveshare's demo timings
-  (HSYNC 8/10/50, VSYNC 3/8/8) or lower `LCD_PCLK_HZ` to 12–14 MHz.
+- **Only vertical rainbow stripes (found on first flash, fixed):** the HSYNC/VSYNC polarity
+  was inverted. LovyanGFX's `hsync_polarity`/`vsync_polarity` set the sync lines' **idle**
+  level, and the ST7701 needs them idle high (1). Timing now matches a known-good driver for
+  this board: 8 MHz, HSYNC 8/10/50, VSYNC 2/18/8.
+- **Image jitters, shifts or tears:** lower `LCD_PCLK_HZ`, or stop drawing so much to PSRAM
+  per frame. A higher pixel clock means more PSRAM bandwidth.
 - **Touch lands in the wrong place:** set `TOUCH_SWAP_XY` / `TOUCH_INVERT_X` / `TOUCH_INVERT_Y`.
 - **Display serial says `TCA9554 ... NOT FOUND` or `GT911 NOT FOUND`:** check the board
   variant. The expander is expected at 0x20.

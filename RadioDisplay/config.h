@@ -95,16 +95,18 @@
 #define PIN_LCD_R5 17
 #define LCD_SWAP_RB 0 // set to 1 if red and blue come out swapped (hands should be RED)
 
-//  RGB timing (ESPHome st7701s defaults, reported working on this board). If the image
-//  jitters or shifts, try Waveshare's demo values: HSYNC 8/10/50, VSYNC 3/8/8.
-#define LCD_PCLK_HZ 16000000
-#define LCD_PCLK_ACTIVE_NEG 1
-#define LCD_HSYNC_PULSE 10
+//  RGB timing, copied from a Waveshare-demo-derived ESP-IDF driver for this exact board
+//  (Marine-Displays, ESP32-S3_2.8in_IPS_LCD_Round_Display/src/Display_ST7701.h). The sync
+//  lines idle HIGH (active-low pulses), as in ESP-IDF's defaults; see LGFX_Config.h.
+//  8 MHz gives ~29 fps refresh. Raising it adds PSRAM bandwidth pressure (risk of drift).
+#define LCD_PCLK_HZ 8000000
+#define LCD_PCLK_ACTIVE_NEG 0 // 0 = data clocked out on PCLK rising edge (as the reference)
+#define LCD_HSYNC_PULSE 8
 #define LCD_HSYNC_BACK 10
-#define LCD_HSYNC_FRONT 20
-#define LCD_VSYNC_PULSE 10
-#define LCD_VSYNC_BACK 10
-#define LCD_VSYNC_FRONT 10
+#define LCD_HSYNC_FRONT 50
+#define LCD_VSYNC_PULSE 2
+#define LCD_VSYNC_BACK 18
+#define LCD_VSYNC_FRONT 8
 
 // ---- Display geometry (round panel: everything lives inside the 480 px circle) -------
 #define SCREEN_W 480

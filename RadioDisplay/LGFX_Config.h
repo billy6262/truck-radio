@@ -21,8 +21,8 @@
 #include "config.h"
 #include "board_io.h"
 
-// ST7701 init sequence for this panel (Waveshare's vendor sequence, as used in their demo
-// and in community configs known to work on the 2.8C).
+// ST7701 init sequence for this panel (Waveshare's vendor sequence). Checked byte-for-byte
+// against a Waveshare-demo-derived driver for the 2.8C (Marine-Displays Display_ST7701.cpp).
 // Format: cmd, nargs [| 0x80 = delay byte follows], args..., [delay ms]; ends with 0xFF,0xFF.
 static constexpr uint8_t ST7701_DLY = 0x80;
 static constexpr uint8_t ST7701_WS28C_INIT[] = {
@@ -71,7 +71,6 @@ static constexpr uint8_t ST7701_WS28C_INIT[] = {
     0x3A, 1, 0x66,                                           // 18-bit interface (RGB666)
     0x36, 1, 0x00,                                           // MADCTL: normal scan, RGB
     0x35, 1, 0x00,                                           // tearing effect line on
-    0x20, 0 | ST7701_DLY, 120,                               // inversion off
     0x29, 0,                                                 // display on
     0xFF, 0xFF,
 };
@@ -205,17 +204,23 @@ public:
             cfg.pin_pclk = PIN_LCD_PCLK;
             cfg.freq_write = LCD_PCLK_HZ;
 
-            cfg.hsync_polarity = 0;
+            // LovyanGFX 1.2.25 Bus_RGB writes these straight into LCD_CAM's *_IDLE_POL bits,
+            // i.e. they are the IDLE level, not the active level. The ST7701 wants active-low
+            // sync pulses (ESP-IDF default: hsync/vsync idle high), so both must be 1.
+            // With 0 the panel sees inverted syncs and shows only vertical rainbow stripes.
+            cfg.hsync_polarity = 1;
             cfg.hsync_pulse_width = LCD_HSYNC_PULSE;
             cfg.hsync_back_porch = LCD_HSYNC_BACK;
             cfg.hsync_front_porch = LCD_HSYNC_FRONT;
-            cfg.vsync_polarity = 0;
+            cfg.vsync_polarity = 1;
             cfg.vsync_pulse_width = LCD_VSYNC_PULSE;
             cfg.vsync_back_porch = LCD_VSYNC_BACK;
             cfg.vsync_front_porch = LCD_VSYNC_FRONT;
-            cfg.pclk_active_neg = LCD_PCLK_ACTIVE_NEG;
             cfg.de_idle_high = 0;
-            cfg.pclk_idle_high = 0;
+            // Bus_RGB ignores pclk_active_neg and uses pclk_idle_high as the PCLK *output edge*
+            // (LCD_CK_OUT_EDGE); the idle level is always low. So the edge setting goes here.
+            cfg.pclk_active_neg = LCD_PCLK_ACTIVE_NEG;
+            cfg.pclk_idle_high = LCD_PCLK_ACTIVE_NEG;
             _bus.config(cfg);
             _panel.setBus(&_bus);
         }
