@@ -195,8 +195,7 @@ def run(context):
         doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
         design = adsk.fusion.Design.cast(app.activeProduct)
         design.designType = adsk.fusion.DesignTypes.ParametricDesignType
-        root = design.rootComponent
-        root.name = DESIGN_NAME
+        root = design.rootComponent  # its name follows the document name; it can't be set
 
         printed = []
         for part in G.parts():
